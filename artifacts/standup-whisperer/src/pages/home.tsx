@@ -4,13 +4,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
-import { Loader2, Copy, Check, Sparkles, Terminal } from "lucide-react";
+import { Loader2, Copy, Check, Sparkles, Terminal, Slack } from "lucide-react";
 import type { Standup } from "@workspace/api-client-react/src/generated/api.schemas";
 
 export default function Home() {
   const [rawNotes, setRawNotes] = useState("");
   const [currentResult, setCurrentResult] = useState<Standup | null>(null);
   const [isCopied, setIsCopied] = useState(false);
+  const [isSlackCopied, setIsSlackCopied] = useState(false);
   
   const queryClient = useQueryClient();
   const generateStandup = useGenerateStandup();
@@ -69,6 +70,29 @@ export default function Home() {
     });
   };
 
+  const handleCopySlack = () => {
+    if (!currentResult) return;
+
+    const formatSection = (title: string, items: string[]) => {
+      if (!items || items.length === 0) return "";
+      return `*${title}*\n${items.map(item => `• ${item}`).join('\n')}\n\n`;
+    };
+
+    const text = [
+      formatSection("Yesterday", currentResult.yesterday),
+      formatSection("Today", currentResult.today),
+      formatSection("Blockers", currentResult.blockers)
+    ].join('').trim();
+
+    navigator.clipboard.writeText(text);
+    setIsSlackCopied(true);
+    setTimeout(() => setIsSlackCopied(false), 2000);
+    toast({
+      title: "Copied for Slack",
+      description: "Slack-formatted standup has been copied.",
+    });
+  };
+
   return (
     <div className="flex flex-col gap-8 w-full max-w-2xl mx-auto h-full">
       <div className="flex flex-col gap-2">
@@ -119,19 +143,34 @@ export default function Home() {
               <Terminal className="w-4 h-4" />
               Output
             </h2>
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={handleCopy}
-              className="font-mono text-xs"
-              data-testid="button-copy"
-            >
-              {isCopied ? (
-                <><Check className="w-3.5 h-3.5 mr-1.5 text-green-500" /> Copied</>
-              ) : (
-                <><Copy className="w-3.5 h-3.5 mr-1.5" /> Copy to clipboard</>
-              )}
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleCopySlack}
+                className="font-mono text-xs"
+                data-testid="button-copy-slack"
+              >
+                {isSlackCopied ? (
+                  <><Check className="w-3.5 h-3.5 mr-1.5 text-green-500" /> Copied</>
+                ) : (
+                  <><Slack className="w-3.5 h-3.5 mr-1.5" /> Copy to Slack</>
+                )}
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={handleCopy}
+                className="font-mono text-xs"
+                data-testid="button-copy"
+              >
+                {isCopied ? (
+                  <><Check className="w-3.5 h-3.5 mr-1.5 text-green-500" /> Copied</>
+                ) : (
+                  <><Copy className="w-3.5 h-3.5 mr-1.5" /> Copy to clipboard</>
+                )}
+              </Button>
+            </div>
           </div>
           
           <div className="bg-card border border-border/50 rounded-lg p-6 shadow-sm font-sans space-y-6">
