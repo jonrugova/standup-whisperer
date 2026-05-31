@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: standup
+    description: Standup generation and history
 paths:
   /healthz:
     get:
@@ -24,6 +26,64 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /standup/generate:
+    post:
+      operationId: generateStandup
+      tags: [standup]
+      summary: Generate a standup from raw notes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StandupInput"
+      responses:
+        "201":
+          description: Generated and saved standup
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Standup"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /standup/history:
+    get:
+      operationId: listStandups
+      tags: [standup]
+      summary: List all past standups
+      responses:
+        "200":
+          description: List of standups
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Standup"
+  /standup/{id}:
+    delete:
+      operationId: deleteStandup
+      tags: [standup]
+      summary: Delete a standup entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +93,47 @@ components:
           type: string
       required:
         - status
-
+    StandupInput:
+      type: object
+      properties:
+        rawNotes:
+          type: string
+          minLength: 1
+      required:
+        - rawNotes
+    Standup:
+      type: object
+      properties:
+        id:
+          type: integer
+        rawNotes:
+          type: string
+        yesterday:
+          type: array
+          items:
+            type: string
+        today:
+          type: array
+          items:
+            type: string
+        blockers:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - rawNotes
+        - yesterday
+        - today
+        - blockers
+        - createdAt
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
